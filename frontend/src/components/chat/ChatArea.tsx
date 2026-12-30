@@ -1,10 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { ChatMessage, InterruptData, TodoItem } from "@/lib/types";
+import { ChatMessage, GoalInfo, InterruptData, TodoItem } from "@/lib/types";
 import MessageList from "./MessageList";
 import WelcomeScreen from "./WelcomeScreen";
 import InputBar from "./InputBar";
+import GoalBar from "./GoalBar";
 import ThinkingIndicator from "./ThinkingIndicator";
 import TodoListPanel from "./TodoListPanel";
 import HarnessPhaseBar from "./HarnessPhaseBar";
@@ -20,6 +21,7 @@ interface Props {
   todoItems: TodoItem[];
   todoVisible: boolean;
   pendingQueue: string[];
+  goal: GoalInfo | null;
   phase: string;
   phaseLabel: string;
   onSend: (msg: string) => void;
@@ -36,6 +38,7 @@ export default function ChatArea({
   todoItems,
   todoVisible,
   pendingQueue,
+  goal,
   phase,
   phaseLabel,
   onSend,
@@ -85,6 +88,9 @@ export default function ChatArea({
           onResume={onResume}
         />
       )}
+
+      {/* /goal 目标横幅 */}
+      <GoalBar goal={goal} streaming={streaming} onCommand={onSend} />
 
       {/* 输入区 */}
       <InputBar onSend={onSend} disabled={streaming} queued={pendingQueue.length} />

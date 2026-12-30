@@ -37,6 +37,26 @@ export interface SSEDoneEvent {
   type: "done";
   thread_id: string;
   interrupted: boolean;
+  goal?: GoalInfo | null;
+}
+
+// ===== /goal 目标模式 =====
+export interface GoalInfo {
+  id: string;
+  objective: string;
+  status: "active" | "paused" | "blocked" | "waiting_approval" | "completed" | "cancelled";
+  status_label: string;
+  turns_used: number;
+  turn_budget: number;
+  last_verdict?: string | null;
+  last_reason?: string;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface SSEGoalEvent {
+  type: "goal_update";
+  goal: GoalInfo | null;
 }
 
 export interface SSEThinkingEvent {
@@ -71,7 +91,8 @@ export type SSEEvent =
   | SSEDoneEvent
   | SSEThinkingEvent
   | SSETodoUpdateEvent
-  | SSEPhaseEvent;
+  | SSEPhaseEvent
+  | SSEGoalEvent;
 
 // ===== 中断数据 =====
 export interface InterruptData {

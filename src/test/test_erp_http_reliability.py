@@ -155,7 +155,8 @@ class ERPReliabilityTests(unittest.IsolatedAsyncioTestCase):
         with ExitStack() as stack:
             stack.enter_context(patch.object(chat.agent_loader, "get_session", AsyncMock(return_value=session)))
             stack.enter_context(patch.object(chat.agent_loader, "get_display_messages", AsyncMock(return_value=[])))
-            for name in ("save_display_messages", "save_harness_trace", "save_conversation"):
+            stack.enter_context(patch.object(chat.agent_loader,'get_goal',AsyncMock(return_value=None)))
+            for name in ("save_display_messages", "save_harness_trace", "save_conversation", "save_goal"):
                 stack.enter_context(patch.object(chat.agent_loader, name, AsyncMock()))
             stack.enter_context(patch.object(sandbox_manager, "acquire_lease", return_value=False))
             chunks = [

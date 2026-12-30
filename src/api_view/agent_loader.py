@@ -219,13 +219,37 @@ class AgentLoader:
         doc = await db.display_messages.find_one({"thread_id": thread_id})
         return doc.get("messages", []) if doc else []
 
-    async def save_conversation(self, thread_id: str, user_id: str, title: str = "新对话"):
-        """保存/更新会话记录"""
+    async def save_conversation(self, thread_id: str, user_id: str,
+                                title: str | None = "新对话"):
+        """保存/更新会话记录。title=None 时只刷新归属与更新时间，不覆盖已有标题
+        （/goal status 等管理命令不该把会话标题冲掉）。"""
         db = get_db()
+        fields = {"user_id": user_id, "updated_at": datetime.now().isoformat()}
+        if title is not None:
+            fields["title"] = title
         await db.conversations.update_one(
             {"thread_id": thread_id},
-            {"$set": {"user_id": user_id, "title": title, "updated_at": datetime.now().isoformat()},
-             "$setOnInsert": {"created_at": datetime.now().isoformat()}},
+            {"$set": fields,
+             "$setOnInsert": {"created_at": datetime.now().isoformat(),
+                              **({"title": "新对话"} if title is None else {})}},
+            upsert=True,
+        )
+
+    async def get_goal(self, thread_id: str) -> dict | None:
+        """读取会话的 /goal 目标（每会话至多一个，存 goals 集合）。"""
+        db = get_db()
+        doc = await db.goals.find_one({"_id": thread_id})
+        if not doc:
+            return None
+        doc.pop("_id", None)
+        return doc
+
+    async def save_goal(self, goal: dict):
+        """持久化 /goal 目标，刷新页面/重启后端后仍可恢复。"""
+        db = get_db()
+        await db.goals.update_one(
+            {"_id": goal["thread_id"]},
+            {"$set": {**goal, "_id": goal["thread_id"]}},
             upsert=True,
         )
 
@@ -251,6 +275,7 @@ class AgentLoader:
         await db.conversations.delete_one({"thread_id": thread_id})
         await db.display_messages.delete_one({"thread_id": thread_id})
         await db.harness_traces.delete_one({"thread_id": thread_id})
+        await db.goals.delete_one({"_id": thread_id})
 
     async def save_harness_trace(self, thread_id: str, trace: list):
         """保存 Harness 阶段流转 trace 到 MongoDB（可观测/审计）

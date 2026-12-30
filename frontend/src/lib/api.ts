@@ -69,6 +69,13 @@ export async function resumeChat(
   }
 }
 
+export async function getGoal(threadId: string) {
+  const res = await apiFetch(`${BASE_URL}/chat/${threadId}/goal`);
+  if (!res.ok) throw new Error(`Goal failed: ${res.status}`);
+  const data = await res.json();
+  return data.goal ?? null;
+}
+
 export async function getChatState(threadId: string) {
   const res = await apiFetch(`${BASE_URL}/chat/${threadId}/state`);
   if (!res.ok) throw new Error(`State failed: ${res.status}`);

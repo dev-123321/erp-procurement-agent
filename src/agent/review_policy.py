@@ -127,7 +127,20 @@ class ReviewPolicy:
         return update
 
     def explicit(self, state):
-        return bool(state.get("rubric")) and not state.get("_harness_rubric_source") and not state.get("_active_rubric")
+        rubric = state.get("rubric") or ""
+        # /goal 目标完成标准由调用方注入且带标记：跨轮续跑时 checkpoint 里
+        # 已有上一轮的 _active_rubric，不能因此被自动路由的通用 rubric 覆盖。
+        # 目标结束时 chat 层会清掉 state 里的 rubric，不会污染后续普通对话。
+        from .goal import GOAL_RUBRIC_MARKER
+        if rubric.startswith(GOAL_RUBRIC_MARKER):
+            # 只在本轮确实是目标推进（注入了目标指令块，或审批恢复承接上一轮
+            # 目标指令）时才认这份标准；目标暂停/结束后残留在 checkpoint 的
+            # rubric 不应污染普通对话，那时走自动路由覆盖它。
+            from .harness import latest_human_text
+            if "【目标模式 /goal】" in latest_human_text(state.get("messages", [])):
+                return True
+            return False
+        return bool(rubric) and not state.get("_harness_rubric_source") and not state.get("_active_rubric")
 
     def start(self, state):
         if self.explicit(state):

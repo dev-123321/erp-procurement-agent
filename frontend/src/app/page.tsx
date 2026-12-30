@@ -98,6 +98,7 @@ function Workspace() {
         todoItems={chat.todoItems}
         todoVisible={chat.todoVisible}
         pendingQueue={chat.pendingQueue}
+        goal={chat.goal}
         phase={chat.phase}
         phaseLabel={chat.phaseLabel}
         onSend={chat.sendMessage}

@@ -2,8 +2,8 @@
 
 import { useState, useCallback, useRef } from "react";
 import { v4 as uuidv4 } from "uuid";
-import { ChatMessage, ToolCallInfo, SSEEvent, InterruptData, TodoItem } from "@/lib/types";
-import { streamChat, resumeChat } from "@/lib/api";
+import { ChatMessage, ToolCallInfo, SSEEvent, InterruptData, TodoItem, GoalInfo } from "@/lib/types";
+import { streamChat, resumeChat, getGoal } from "@/lib/api";
 import { useSSE } from "./useSSE";
 
 import { USER_ID } from "@/lib/api";
@@ -24,6 +24,7 @@ export function useChat() {
   const [phase, setPhase] = useState<HarnessPhase>("idle");
   const [phaseLabel, setPhaseLabel] = useState("");
   const [pendingQueue, setPendingQueue] = useState<string[]>([]);
+  const [goal, setGoal] = useState<GoalInfo | null>(null);
 
   const assistantMsgRef = useRef<string>("");
   const toolCallsRef = useRef<ToolCallInfo[]>([]);
@@ -163,7 +164,12 @@ export function useChat() {
           break;
         }
 
+        case "goal_update":
+          setGoal(event.goal);
+          break;
+
         case "done": {
+          if (event.goal !== undefined) setGoal(event.goal);
           setStreaming(false);
           setPhase("done");
           setPhaseLabel("✅ 完成");
@@ -285,6 +291,7 @@ export function useChat() {
     setThreadId(uuidv4());
     setPendingQueue([]);
     pendingQueueRef.current = [];
+    setGoal(null);
     resetAssistantState();
   }, [abort, resetAssistantState]);
 
@@ -297,7 +304,10 @@ export function useChat() {
       setInterrupted(false);
       setInterruptData(null);
       setError(null);
+      setGoal(null);
       resetAssistantState();
+      // 打开历史会话时恢复目标横幅（目标存后端，刷新不丢）
+      getGoal(id).then((g) => setGoal(g)).catch(() => {});
     },
     [abort, resetAssistantState]
   );
@@ -313,6 +323,7 @@ export function useChat() {
     todoItems,
     todoVisible,
     pendingQueue,
+    goal,
     phase,
     phaseLabel,
     sendMessage,
